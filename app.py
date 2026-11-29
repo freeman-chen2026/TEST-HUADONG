@@ -325,6 +325,13 @@ with tab1:
         ROSTER_CODE_BY_CN[_r[1].strip()] = _r[0]
         ROSTER_CODE_BY_CN[_r[1].replace(" ", "").strip()] = _r[0]
 
+    CREW_NATION_OVERRIDE = {
+        "P092": "德国",
+        "P059": "中国台湾",
+        "P054": "巴西",
+        "P052": "中国香港",
+    }
+
     CREW_EXTRA = {
         "W273": {"id": "230102196606166119", "lic": "230102196606166119", "contact": "TBA"},
         "W274": {"id": "G137689"},
@@ -1287,7 +1294,7 @@ with tab1:
                     contact = ex.get("contact", contact)
                     return {"职务": role, "姓名": name, "性别": r[3], "出生日期": _fmt_date_dots(r[4]),
                             "证件号码": idv, "执照号码": licv,
-                            "联系方式": contact, "国籍": r[5]}
+                            "联系方式": contact, "国籍": CREW_NATION_OVERRIDE.get(code, r[5])}
 
                 for _i, _code in enumerate(_pilots):
                     manual_rows.append(_mk_row(_code, "机长" if _i == 0 else "副驾驶"))
@@ -1345,6 +1352,7 @@ with tab1:
                 lic_val = _ex.get("lic", lic_val)
                 contact = _ex.get("contact", contact)
 
+
                 raw_nat = str(crew.get("nationality", "")).strip().upper()
                 if raw_nat and raw_nat in NATION_MAP:
                     nation = NATION_MAP[raw_nat]
@@ -1357,6 +1365,8 @@ with tab1:
                     else:
                         nation = "待核实"
                         has_unknown_nation = True
+                if _code in CREW_NATION_OVERRIDE:
+                    nation = CREW_NATION_OVERRIDE[_code]
 
                 _hint = ROSTER_BY_CN.get(name_cn) or ROSTER_BY_CN.get(str(crew.get("name", "")).replace(" ", "").strip())
                 if manual_crew_mode and manual_rows:
