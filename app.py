@@ -919,6 +919,12 @@ with tab1:
                 try: to.row = to.row + extra
                 except Exception: pass
 
+
+    def _fmt_date_dots(v):
+        s = str(v or "").strip()
+        if re.match(r"^\d{4}-\d{2}-\d{2}$", s):
+            return s.replace("-", ".")
+        return v
     def _ensure_passenger_rows(ws, data_start_row, needed_count):
         if needed_count <= 0:
             return data_start_row
@@ -1059,7 +1065,7 @@ with tab1:
                 safe_set_cell_value(ws, _row, 2, name_val)
                 _style_name_cell(ws, _row, 2, name_val)
                 safe_set_cell_value(ws, _row, 3, _cr.get("性别", ""))
-                safe_set_cell_value(ws, _row, 4, _cr.get("出生日期", ""))
+                safe_set_cell_value(ws, _row, 4, _fmt_date_dots(_cr.get("出生日期", "")))
                 safe_set_cell_value(ws, _row, 5, _cr.get("国籍", ""))
                 safe_set_cell_font(ws, _row, 5, Font(name='宋体', size=16))
                 safe_set_cell_value(ws, _row, 6, _cr.get("证件号码", ""))
@@ -1081,7 +1087,7 @@ with tab1:
                 except Exception: pass
                 safe_set_cell_value(ws, row_num, 1, pax_name)
                 safe_set_cell_value(ws, row_num, 2, pax.get("gender", ""))
-                safe_set_cell_value(ws, row_num, 3, pax.get("dob", ""))
+                safe_set_cell_value(ws, row_num, 3, _fmt_date_dots(pax.get("dob", "")))
                 safe_set_cell_value(ws, row_num, 4, get_nation_name(pax.get("nationality", "")))
                 doc_type = pax.get("doc_type", "")
                 doc_type_clean = parse_document_type("", doc_type) if (pd.notna(doc_type) and str(doc_type).strip()) else parse_document_type(pax.get("passport_no", ""), "")
@@ -1148,7 +1154,7 @@ with tab1:
                 safe_set_cell_value(ws, _row, 1, str(_cr.get("职务", "")).strip())
                 safe_set_cell_value(ws, _row, 2, name_text)
                 safe_set_cell_value(ws, _row, 3, _cr.get("性别", ""))
-                safe_set_cell_value(ws, _row, 4, _cr.get("出生日期", ""))
+                safe_set_cell_value(ws, _row, 4, _fmt_date_dots(_cr.get("出生日期", "")))
                 safe_set_cell_value(ws, _row, 5, _cr.get("证件号码", ""))
                 safe_set_cell_value(ws, _row, 6, _cr.get("执照号码", ""))
                 safe_set_cell_value(ws, _row, 7, _cr.get("联系方式", ""))
@@ -1168,7 +1174,7 @@ with tab1:
                 safe_set_cell_value(ws, row_num, 1, pax_name)
                 _style_name_cell(ws, row_num, 1, pax_name)
                 safe_set_cell_value(ws, row_num, 2, pax.get("gender", ""))
-                safe_set_cell_value(ws, row_num, 3, pax.get("dob", ""))
+                safe_set_cell_value(ws, row_num, 3, _fmt_date_dots(pax.get("dob", "")))
                 safe_set_cell_value(ws, row_num, 4, get_nation_name(pax.get("nationality", "")))
                 doc_type = pax.get("doc_type", "")
                 doc_type_clean = parse_document_type("", doc_type) if (pd.notna(doc_type) and str(doc_type).strip()) else parse_document_type(pax.get("passport_no", ""), "")
@@ -1279,7 +1285,7 @@ with tab1:
                     idv = ex.get("id", idv)
                     licv = ex.get("lic", licv)
                     contact = ex.get("contact", contact)
-                    return {"职务": role, "姓名": name, "性别": r[3], "出生日期": r[4],
+                    return {"职务": role, "姓名": name, "性别": r[3], "出生日期": _fmt_date_dots(r[4]),
                             "证件号码": idv, "执照号码": licv,
                             "联系方式": contact, "国籍": r[5]}
 
@@ -1369,7 +1375,7 @@ with tab1:
 
                 row = {
                     "职务": preferred_role, "姓名": name_cn,
-                    "性别": crew.get("gender", ""), "出生日期": crew.get("dob", ""),
+                    "性别": crew.get("gender", ""), "出生日期": _fmt_date_dots(crew.get("dob", "")),
                     "证件号码": id_val, "执照号码": lic_val,
                     "联系方式": contact, "国籍": nation,
                 }
