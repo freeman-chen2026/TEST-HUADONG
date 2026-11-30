@@ -1240,44 +1240,40 @@ with tab1:
     # ================================================================
     # 页面逻辑
     # ================================================================
-    _gd_col, _gd_hint = st.columns([3, 1])
-    with _gd_col:
-        data_file = st.file_uploader("上传 GD单（中文版Excel）（.xlsx）", type=["xlsx"], key="data")
-    with _gd_hint:
-        st.markdown("<div style='color:#d32f2f;font-weight:700;padding-top:28px'>必须上传以识别日期</div>", unsafe_allow_html=True)
+    st.markdown("上传 GD单（中文版Excel）（.xlsx）　<span style='color:#d32f2f;font-weight:700'>必须上传以识别日期</span>", unsafe_allow_html=True)
+    data_file = st.file_uploader("上传 GD单", type=["xlsx"], key="data", label_visibility="collapsed")
 
-    _tpl_col, _tpl_hint = st.columns([3, 1])
-    with _tpl_col:
-        template_file = st.file_uploader("上传模板（支持总调模板 或 华东中南模板，模板已存共享盘：\\航班计划申请\\公务飞行计划信息备案表\\备案表模板）", type=["xlsx"], key="template")
-    st.markdown("<span style='color:#d32f2f;font-weight:700'>华东中南模板需手动添加盖章</span>", unsafe_allow_html=True)
-    _tpl_is_east = None
-    if template_file is not None:
-        _fn = template_file.name.lower()
+    _prev_tpl = st.session_state.get("template")
+    _tpl_suffix = ""
+    if _prev_tpl is not None:
+        _fn = _prev_tpl.name.lower()
+        _te = None
         if "华东" in _fn:
-            _tpl_is_east = True
+            _te = True
         elif "总调" in _fn:
-            _tpl_is_east = False
+            _te = False
         else:
             try:
-                _wb0 = load_workbook(template_file)
+                _wb0 = load_workbook(_prev_tpl)
                 _ws0 = _wb0.active
                 for _r0 in range(1, 30):
                     if _ws0.cell(_r0, 1).value == "职务" and _ws0.cell(_r0, 2).value == "姓名":
-                        _tpl_is_east = "国籍" in str(_ws0.cell(_r0, 5).value or "")
+                        _te = "国籍" in str(_ws0.cell(_r0, 5).value or "")
                         break
             except Exception:
                 pass
         try:
-            template_file.seek(0)
+            _prev_tpl.seek(0)
         except Exception:
             pass
-    with _tpl_hint:
-        if _tpl_is_east is not None:
-            _label0 = "华东中南模板" if _tpl_is_east else "总调模板"
-            st.markdown(f"<div style='color:#d32f2f;font-weight:700;padding-top:28px'>识别到：{_label0}</div>", unsafe_allow_html=True)
+        if _te is not None:
+            _tpl_suffix = f"　识别到：<span style='color:#d32f2f;font-weight:700'>{'华东中南模板' if _te else '总调模板'}</span>"
 
-    flight_plan_file = st.file_uploader("（可选）上传航段数据导出（北京时间），用于预填文件名", type=["xlsx"], key="flight_plan")
-    st.markdown("<span style='color:#d32f2f;font-weight:700'>涉及TCI088需手动调整表格内Callsign以及文件名（文件名写的是航班号，非注册号，不能有横杠-）</span>", unsafe_allow_html=True)
+    st.markdown("上传模板（支持总调模板 或 华东中南模板，系统将自动识别，<span style='color:#d32f2f;font-weight:700'>华东中南模板需手动添加盖章</span>，模板已存共享盘：\\\\航班计划申请\\\\公务飞行计划信息备案表\\\\备案表模板）" + _tpl_suffix, unsafe_allow_html=True)
+    template_file = st.file_uploader("上传模板", type=["xlsx"], key="template", label_visibility="collapsed")
+
+    st.markdown("（可选）上传航段数据导出（北京时间），用于预填文件名　<span style='color:#d32f2f;font-weight:700'>涉及TCI088需手动调整表格内Callsign以及文件名（文件名写的是航班号，非注册号，不能有横杠-）</span>", unsafe_allow_html=True)
+    flight_plan_file = st.file_uploader("上传航段数据", type=["xlsx"], key="flight_plan", label_visibility="collapsed")
 
     if data_file and template_file:
         try:
