@@ -1240,9 +1240,44 @@ with tab1:
     # ================================================================
     # 页面逻辑
     # ================================================================
-    data_file = st.file_uploader("上传 GD单（中文版Excel）（.xlsx）", type=["xlsx"], key="data")
-    template_file = st.file_uploader("上传模板（支持总调模板 或 华东中南模板，系统将自动识别,华东中南模板需手动添加盖章，模板已存共享盘：\航班计划申请\公务飞行计划信息备案表\备案表模板）", type=["xlsx"], key="template")
-    flight_plan_file = st.file_uploader("（可选）上传航段数据导出（北京时间），用于预填文件名//涉及TCI088需手动调整表格内Callsign以及文件名（文件名写的是航班号，非注册号，不能有横杠-）", type=["xlsx"], key="flight_plan")
+    _gd_col, _gd_hint = st.columns([3, 1])
+    with _gd_col:
+        data_file = st.file_uploader("上传 GD单（中文版Excel）（.xlsx）", type=["xlsx"], key="data")
+    with _gd_hint:
+        st.markdown("<div style='color:#d32f2f;font-weight:700;padding-top:28px'>必须上传以识别日期</div>", unsafe_allow_html=True)
+
+    _tpl_col, _tpl_hint = st.columns([3, 1])
+    with _tpl_col:
+        template_file = st.file_uploader("上传模板（支持总调模板 或 华东中南模板，模板已存共享盘：\\航班计划申请\\公务飞行计划信息备案表\\备案表模板）", type=["xlsx"], key="template")
+    st.markdown("<span style='color:#d32f2f;font-weight:700'>华东中南模板需手动添加盖章</span>", unsafe_allow_html=True)
+    _tpl_is_east = None
+    if template_file is not None:
+        _fn = template_file.name.lower()
+        if "华东" in _fn:
+            _tpl_is_east = True
+        elif "总调" in _fn:
+            _tpl_is_east = False
+        else:
+            try:
+                _wb0 = load_workbook(template_file)
+                _ws0 = _wb0.active
+                for _r0 in range(1, 30):
+                    if _ws0.cell(_r0, 1).value == "职务" and _ws0.cell(_r0, 2).value == "姓名":
+                        _tpl_is_east = "国籍" in str(_ws0.cell(_r0, 5).value or "")
+                        break
+            except Exception:
+                pass
+        try:
+            template_file.seek(0)
+        except Exception:
+            pass
+    with _tpl_hint:
+        if _tpl_is_east is not None:
+            _label0 = "华东中南模板" if _tpl_is_east else "总调模板"
+            st.markdown(f"<div style='color:#d32f2f;font-weight:700;padding-top:28px'>识别到：{_label0}</div>", unsafe_allow_html=True)
+
+    flight_plan_file = st.file_uploader("（可选）上传航段数据导出（北京时间），用于预填文件名", type=["xlsx"], key="flight_plan")
+    st.markdown("<span style='color:#d32f2f;font-weight:700'>涉及TCI088需手动调整表格内Callsign以及文件名（文件名写的是航班号，非注册号，不能有横杠-）</span>", unsafe_allow_html=True)
 
     if data_file and template_file:
         try:
@@ -1333,8 +1368,6 @@ with tab1:
                     f"**{', '.join(sorted(unknown_nation_codes))}**"
                 )
 
-            st.subheader("📋 本次机组信息（可编辑）")
-            st.caption("系统已从内置名单匹配出**将要写入的证件号码 / 执照号码 / 联系方式**，如有出入可直接在表格里修改（也可改姓名、性别、出生日期或调整职务）。改完下方下载按钮生成的就是最新数据。")
 
             role_order = ["机长", "副驾驶", "乘务", "机务"]
             role_rows = {r: None for r in role_order}
@@ -1430,8 +1463,8 @@ with tab1:
             else:
                 col_config["联系方式"] = st.column_config.TextColumn("联系方式", width="medium")
 
-            edited_crew_df = st.data_editor(df_fill, num_rows="dynamic", width="stretch", height=280, key=editor_key, column_config=col_config)
-            crew_for_template = edited_crew_df.fillna("").astype(str).to_dict("records") if not edited_crew_df.empty else []
+            st.dataframe(df_fill, width="stretch", height=280, hide_index=True, column_config=col_config)
+            crew_for_template = df_fill.fillna("").astype(str).to_dict("records") if not df_fill.empty else []
 
             st.markdown("---")
 
@@ -1517,7 +1550,6 @@ with tab1:
                 except Exception as _pdf_err:
                     st.warning(f"PDF 生成失败：{_pdf_err}")
 
-            st.caption("⏳ 输入文件名之后稍等3秒钟后再点击下载")
 
         except Exception as e:
             st.error(f"❌ 处理失败：{e}")
